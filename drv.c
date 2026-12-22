@@ -46,6 +46,7 @@ extern const struct backend backend_vc4;
 
 // Dumb / generic drivers
 extern const struct backend backend_evdi;
+extern const struct backend backend_exynos9810;
 extern const struct backend backend_marvell;
 extern const struct backend backend_mediatek;
 extern const struct backend backend_meson;
@@ -58,6 +59,7 @@ extern const struct backend backend_synaptics;
 extern const struct backend backend_virtgpu;
 extern const struct backend backend_udl;
 extern const struct backend backend_vkms;
+extern const struct backend backend_simpledrm;
 
 extern const struct backend backend_mock;
 
@@ -77,10 +79,11 @@ static const struct backend *drv_backend_list[] = {
 #ifdef DRV_XE
 	&backend_xe,
 #endif
-	&backend_evdi,	    &backend_komeda,	&backend_marvell, &backend_mediatek,
+	&backend_evdi,	    &backend_exynos9810,	&backend_komeda,  &backend_marvell,
+	&backend_mediatek,
 	&backend_meson,	    &backend_nouveau,	&backend_radeon,  &backend_rockchip,
 	&backend_sun4i_drm, &backend_synaptics, &backend_udl,	  &backend_virtgpu,
-	&backend_vkms,	    &backend_mock
+	&backend_vkms,	    &backend_simpledrm, &backend_mock
 };
 
 void drv_preload(bool load)

@@ -66,6 +66,7 @@ static int dumb_bo_create_with_modifiers(struct bo *bo, uint32_t width, uint32_t
 }
 
 INIT_DUMB_DRIVER(evdi)
+INIT_DUMB_DRIVER(exynos9810)
 INIT_DUMB_DRIVER(komeda)
 INIT_DUMB_DRIVER(marvell)
 INIT_DUMB_DRIVER(meson)
@@ -75,6 +76,8 @@ INIT_DUMB_DRIVER_WITH_NAME(sun4i_drm, "sun4i-drm")
 INIT_DUMB_DRIVER(synaptics)
 INIT_DUMB_DRIVER(udl)
 INIT_DUMB_DRIVER(vkms)
+/* Exynos 9810 bring-up: scanout is the bootloader framebuffer exposed by simpledrm */
+INIT_DUMB_DRIVER(simpledrm)
 
 #ifndef DRV_ROCKCHIP
 INIT_DUMB_DRIVER(rockchip)
