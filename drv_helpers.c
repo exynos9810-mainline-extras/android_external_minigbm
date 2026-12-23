@@ -376,6 +376,13 @@ int drv_dumb_bo_create_ex(struct bo *bo, uint32_t width, uint32_t height, uint32
 		break;
 	}
 
+	/*
+	 * The video decoder wants some bytes past the chroma plane, which a
+	 * height that is already aligned, like 1088, does not leave.
+	 */
+	if (format == DRM_FORMAT_NV12 && (use_flags & BO_USE_HW_VIDEO_DECODER))
+		aligned_height += MESA_LLVMPIPE_TILE_SIZE;
+
 	if (quirks & BO_QUIRK_DUMB32BPP) {
 		aligned_width =
 		    DIV_ROUND_UP(aligned_width * layout_from_format(format)->bytes_per_pixel[0], 4);
