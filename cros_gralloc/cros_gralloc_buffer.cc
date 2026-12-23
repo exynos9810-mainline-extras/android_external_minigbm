@@ -357,6 +357,12 @@ int32_t cros_gralloc_buffer::lock(const struct rectangle *rect, uint32_t map_fla
 
 	memset(addr, 0, DRV_MAX_PLANES * sizeof(*addr));
 
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+	/* the mapping outlives the lock, so the first one has to allow all later ones */
+	if (map_flags)
+		map_flags |= BO_MAP_READ_WRITE;
+#endif
+
 	if (map_flags) {
 		if (lock_data_[0]) {
 			drv_bo_invalidate(bo_, lock_data_[0]);
@@ -398,8 +404,17 @@ int32_t cros_gralloc_buffer::unlock()
 
 	if (!--lockcount_) {
 		if (lock_data_[0]) {
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+			/*
+			 * Samsung's gralloc keeps a buffer mapped until it is released, and the
+			 * camera HAL reads buffers through that address after unlocking them.
+			 * drv_bo_destroy() removes the mapping.
+			 */
+			drv_bo_flush(bo_, lock_data_[0]);
+#else
 			drv_bo_flush_or_unmap(bo_, lock_data_[0]);
 			lock_data_[0] = nullptr;
+#endif
 		}
 	}
 

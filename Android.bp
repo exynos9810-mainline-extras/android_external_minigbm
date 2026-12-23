@@ -108,6 +108,9 @@ cc_defaults {
         "mt8188": mediatek_cflags + ["-DMTK_MT8188G"],
         "mt8196": mediatek_cflags + ["-DMTK_MT8196"],
         default: [],
+    }) + select(soong_config_variable("minigbm", "samsung_handle"), {
+        "true": ["-DCROS_GRALLOC_SAMSUNG_HANDLE"],
+        default: [],
     }),
 
     product_variables: {

@@ -39,11 +39,19 @@ static void dumb_resolve_format_and_use_flags(struct driver *drv, uint32_t forma
 {
 	drv_resolve_format_and_use_flags_helper(drv, format, use_flags, out_format, out_use_flags);
 
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+	/* Samsung's camera HAL writes NV21 into flexible YUV buffers, as its gralloc allocates */
+	if ((use_flags & BO_USE_CAMERA_WRITE) &&
+	    (format == DRM_FORMAT_FLEX_YCbCr_420_888 ||
+	     format == DRM_FORMAT_FLEX_IMPLEMENTATION_DEFINED))
+		*out_format = DRM_FORMAT_NV21;
+#endif
+
 	/*
 	 * No plane scans NV12 out here. Composer overlay usage, which video
 	 * decoders add to their buffers, is only a hint.
 	 */
-	if (*out_format == DRM_FORMAT_NV12)
+	if (*out_format == DRM_FORMAT_NV12 || *out_format == DRM_FORMAT_NV21)
 		*out_use_flags &= ~BO_USE_SCANOUT;
 }
 
@@ -62,7 +70,12 @@ static int dumb_driver_init(struct driver *drv)
 	drv_modify_combination(drv, DRM_FORMAT_NV12, &LINEAR_METADATA,
 			       BO_USE_HW_VIDEO_ENCODER | BO_USE_HW_VIDEO_DECODER |
 				   BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
-	drv_modify_combination(drv, DRM_FORMAT_NV21, &LINEAR_METADATA, BO_USE_HW_VIDEO_ENCODER);
+	drv_modify_combination(drv, DRM_FORMAT_NV21, &LINEAR_METADATA,
+			       BO_USE_HW_VIDEO_ENCODER
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+				   | BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE
+#endif
+	);
 
 	return drv_modify_linear_combinations(drv);
 }

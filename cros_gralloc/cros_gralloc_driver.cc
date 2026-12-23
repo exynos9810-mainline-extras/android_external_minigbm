@@ -6,7 +6,9 @@
 
 #include "cros_gralloc_driver.h"
 
+#include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <cutils/properties.h>
 #include <fcntl.h>
 #include <hardware/gralloc.h>
@@ -263,6 +265,44 @@ int cros_gralloc_driver::create_reserved_region(const std::string &buffer_name,
 	return -1;
 }
 
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+static_assert(sizeof(native_handle_t) + sizeof(int32_t) * DRV_MAX_FDS == 0x20,
+	      "the Samsung fields have to start at 0x20 of the handle");
+static_assert(sizeof(struct cros_gralloc_handle) == sizeof(native_handle_t) + 65 * sizeof(int),
+	      "size of private_handle_t");
+static_assert(offsetof(struct cros_gralloc_samsung_fields, producer_usage) == 0x38 - 0x20,
+	      "private_handle_t::producer_usage");
+static_assert(offsetof(struct cros_gralloc_samsung_fields, sizes) == 0x88 - 0x20,
+	      "private_handle_t::sizes");
+
+static void fill_samsung_fields(struct cros_gralloc_handle *hnd, size_t buffer_size)
+{
+	struct cros_gralloc_samsung_fields fields = {};
+
+	fields.magic = CROS_GRALLOC_SAMSUNG_MAGIC;
+	/* PRIV_FLAGS_USES_ION: the memory is an ordinary dma-buf */
+	fields.flags = (1u << 2) | CROS_GRALLOC_SAMSUNG_FLAG_PLATFORM;
+	fields.width = hnd->width;
+	fields.height = hnd->height;
+	fields.req_format = hnd->droid_format;
+	fields.producer_usage = hnd->usage;
+	fields.consumer_usage = hnd->usage;
+	fields.internal_format = hnd->format == DRM_FORMAT_NV21 ? HAL_PIXEL_FORMAT_YCrCb_420_SP
+								: hnd->droid_format;
+	fields.alloc_format = fields.internal_format;
+	for (uint32_t plane = 0; plane < hnd->num_planes && plane < 3; plane++) {
+		fields.plane_info[plane].offset = hnd->offsets[plane];
+		fields.plane_info[plane].byte_stride = hnd->strides[plane];
+		fields.plane_info[plane].alloc_width = hnd->width;
+		fields.plane_info[plane].alloc_height = hnd->height;
+	}
+	/* all planes share one buffer, which is what the HAL gets as its first one */
+	fields.sizes[0] = buffer_size;
+	/* the handle is packed */
+	memcpy(&hnd->samsung, &fields, sizeof(fields));
+}
+#endif
+
 int32_t cros_gralloc_driver::allocate(const struct cros_gralloc_buffer_descriptor *descriptor,
 				      native_handle_t **out_handle)
 {
@@ -341,6 +381,9 @@ int32_t cros_gralloc_driver::allocate(const struct cros_gralloc_buffer_descripto
 	hnd->droid_format = descriptor->droid_format;
 	hnd->usage = descriptor->droid_usage;
 	hnd->total_size = hnd->reserved_region_size + drv_bo_get_total_size(bo);
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+	fill_samsung_fields(hnd, drv_bo_get_total_size(bo));
+#endif
 
 	buffer = cros_gralloc_buffer::create(bo, hnd);
 	if (!buffer) {
