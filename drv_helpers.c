@@ -389,7 +389,16 @@ int drv_dumb_bo_create_ex(struct bo *bo, uint32_t width, uint32_t height, uint32
 		create_dumb.bpp = 32;
 	} else {
 		/* Align for llvmpipe 64-byte tile size for dumb_driver */
-		aligned_width = ALIGN(aligned_width, MESA_LLVMPIPE_TILE_SIZE);
+		uint32_t width_align = MESA_LLVMPIPE_TILE_SIZE;
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+		/*
+		 * Samsung's camera HAL does not ask for the stride: it writes rows as
+		 * Samsung's gralloc lays them out.
+		 */
+		if (format == DRM_FORMAT_NV21 && (use_flags & BO_USE_CAMERA_WRITE))
+			width_align = 16;
+#endif
+		aligned_width = ALIGN(aligned_width, width_align);
 		/*
 		 * A blob is one row of bytes, which nothing renders to: padding its
 		 * height would multiply the size of the buffer by the tile size.
