@@ -393,9 +393,10 @@ int drv_dumb_bo_create_ex(struct bo *bo, uint32_t width, uint32_t height, uint32
 #ifdef CROS_GRALLOC_SAMSUNG_HANDLE
 		/*
 		 * Samsung's camera HAL does not ask for the stride: it writes rows as
-		 * Samsung's gralloc lays them out.
+		 * Samsung's gralloc lays them out. NV21 is what it and Samsung's
+		 * camera app use.
 		 */
-		if (format == DRM_FORMAT_NV21 && (use_flags & BO_USE_CAMERA_WRITE))
+		if (format == DRM_FORMAT_NV21)
 			width_align = 16;
 #endif
 		aligned_width = ALIGN(aligned_width, width_align);

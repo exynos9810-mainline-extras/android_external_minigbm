@@ -26,6 +26,11 @@
 #define HAL_PIXEL_FORMAT_R16G16_UINT 58
 #define HAL_PIXEL_FORMAT_RGBA_10101010 59
 
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+/* Samsung's two-plane NV21 formats, from its exynos_format.h */
+#define HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M 0x11D
+#define HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL 0x11E
+#endif
 
 uint32_t cros_gralloc_convert_format(int format)
 {
@@ -74,6 +79,15 @@ uint32_t cros_gralloc_convert_format(int format)
 		return DRM_FORMAT_R16;
 	case HAL_PIXEL_FORMAT_YV12:
 		return DRM_FORMAT_YVU420_ANDROID;
+#ifdef CROS_GRALLOC_SAMSUNG_HANDLE
+	/*
+	 * Samsung's camera app draws previews into these through lockYCbCr, which
+	 * tells it where the planes are, so one buffer serves for both.
+	 */
+	case HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M:
+	case HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL:
+		return DRM_FORMAT_NV21;
+#endif
 #if ANDROID_API_LEVEL >= 29
 	case HAL_PIXEL_FORMAT_RGBA_FP16:
 		return DRM_FORMAT_ABGR16161616F;
