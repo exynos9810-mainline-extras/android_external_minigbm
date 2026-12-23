@@ -21,7 +21,7 @@
 		.bo_export = drv_prime_bo_export,                                                  \
 		.bo_map = drv_dumb_bo_map,                                                         \
 		.bo_unmap = drv_bo_munmap,                                                         \
-		.resolve_format_and_use_flags = drv_resolve_format_and_use_flags_helper,           \
+		.resolve_format_and_use_flags = dumb_resolve_format_and_use_flags,           \
 	};
 
 #define INIT_DUMB_DRIVER(driver) INIT_DUMB_DRIVER_WITH_NAME(driver, #driver)
@@ -32,6 +32,20 @@ static const uint32_t scanout_render_formats[] = { DRM_FORMAT_ARGB8888, DRM_FORM
 
 static const uint32_t texture_only_formats[] = { DRM_FORMAT_R8, DRM_FORMAT_NV12, DRM_FORMAT_NV21,
 						 DRM_FORMAT_YVU420, DRM_FORMAT_YVU420_ANDROID };
+
+static void dumb_resolve_format_and_use_flags(struct driver *drv, uint32_t format,
+					      uint64_t use_flags, uint32_t *out_format,
+					      uint64_t *out_use_flags)
+{
+	drv_resolve_format_and_use_flags_helper(drv, format, use_flags, out_format, out_use_flags);
+
+	/*
+	 * No plane scans NV12 out here. Composer overlay usage, which video
+	 * decoders add to their buffers, is only a hint.
+	 */
+	if (*out_format == DRM_FORMAT_NV12)
+		*out_use_flags &= ~BO_USE_SCANOUT;
+}
 
 static int dumb_driver_init(struct driver *drv)
 {
